@@ -385,7 +385,14 @@ const extractSection = (text: string, heading: string) => {
   return (end >= 0 ? after.slice(0, end) : after).replace(/\n-{3,}\s*$/, '').replace(/^-{3,}\s*$/gm, '').trim();
 };
 
-const extractTranscriptHeader = (transcript: string): string => transcript.split('\n')[0].trim();
+// The header is the duplicate-check key. Some transcripts open with a date-only line ("Dec 22, 2026"),
+// which every call that day shares, so in that case use the title line below it plus the date.
+const DATE_ONLY_LINE = /^(?:[A-Za-z]{3,9},?\s+)?(?:[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|\d{4}[\/-]\d{1,2}[\/-]\d{1,2})$/;
+const extractTranscriptHeader = (transcript: string): string => {
+  const lines = transcript.split('\n').map(l => l.trim()).filter(Boolean);
+  const first = lines[0] || '';
+  return DATE_ONLY_LINE.test(first) && lines[1] ? `${lines[1]} - ${first}` : first;
+};
 
 const extractParentCallAt = (text: string): string | null => {
   const m = text.match(/Parent call booked:\s*\**\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)/i);
